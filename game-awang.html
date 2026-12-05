@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Misi Pintar Awang</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Comic Sans MS', 'Segoe UI', Tahoma, sans-serif;
+    }
+    body {
+      margin: 0;
+      padding: 20px;
+      background: linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .game-container {
+      background: #ffffff;
+      width: 100%;
+      max-width: 650px;
+      border-radius: 25px;
+      padding: 30px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.15);
+      text-align: center;
+      border: 6px solid #ffd166;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #f0f7ff;
+      padding: 12px 20px;
+      border-radius: 15px;
+      margin-bottom: 20px;
+      font-size: 1.1rem;
+      font-weight: bold;
+      color: #1d3557;
+    }
+    .emoji-display {
+      font-size: 4.5rem;
+      margin: 15px 0;
+      animation: bounce 2s infinite;
+    }
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+    .question-text {
+      font-size: 1.6rem;
+      color: #2b2d42;
+      margin-bottom: 25px;
+      font-weight: bold;
+    }
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+    }
+    button.option-btn {
+      background: #4ea8de;
+      color: white;
+      border: none;
+      padding: 18px;
+      font-size: 1.3rem;
+      font-weight: bold;
+      border-radius: 16px;
+      cursor: pointer;
+      transition: transform 0.15s, background 0.2s;
+      box-shadow: 0 5px 0 #2b7a9b;
+    }
+    button.option-btn:hover {
+      background: #3a86ff;
+      transform: translateY(-2px);
+    }
+    button.option-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #2b7a9b;
+    }
+    .feedback {
+      margin-top: 20px;
+      font-size: 1.3rem;
+      font-weight: bold;
+      min-height: 35px;
+    }
+    .correct { color: #2a9d8f; }
+    .wrong { color: #e76f51; }
+    .restart-btn {
+      background: #06d6a0;
+      color: #fff;
+      border: none;
+      padding: 15px 30px;
+      font-size: 1.3rem;
+      font-weight: bold;
+      border-radius: 15px;
+      cursor: pointer;
+      margin-top: 20px;
+      box-shadow: 0 5px 0 #049a73;
+    }
+    @media (max-width: 500px) {
+      .options-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="game-container" id="game-box">
+  <div class="header">
+    <span>🚀 Misi Pintar Awang</span>
+    <span id="score-board">Bintang: ⭐ 0</span>
+  </div>
+  <div class="emoji-display" id="emoji">🍎</div>
+  <div class="question-text" id="question">Sila tunggu...</div>
+  <div class="options-grid" id="options"></div>
+  <div class="feedback" id="feedback"></div>
+</div>
+
+<script>
+  // ==========================================================
+  // CIKGU BOLEH TUKAR SOALAN, EMOJI DAN JAWAPAN DI BAHAGIAN INI:
+  // ==========================================================
+  const senaraiSoalan = [
+    {
+      emoji: "🍎",
+      soalan: "Apakah huruf pertama bagi buah ini?",
+      pilihan: ["E", "B", "K", "M"],
+      jawapanBetul: "E"
+    },
+    {
+      emoji: "🐱",
+      soalan: "Lengkapkan ejaan: KU + _____",
+      pilihan: ["CING", "DA", "KU", "TI"],
+      jawapanBetul: "CING"
+    },
+    {
+      emoji: "⚽⚽ + ⚽",
+      soalan: "Berapakah jumlah bola semuanya?",
+      pilihan: ["2", "3", "4", "5"],
+      jawapanBetul: "3"
+    },
+    {
+      emoji: "🚗",
+      soalan: "Kenderaan ini bergerak di atas _____.",
+      pilihan: ["Air", "Udara", "Jalan raya", "Rel"],
+      jawapanBetul: "Jalan raya"
+    }
+  ];
+
+  let indeksSemasa = 0;
+  let skor = 0;
+
+  // Fungsi kesan bunyi ringkas tanpa perlu fail audio luar
+  function mainBunyi(jenis) {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      if (jenis === 'betul') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(523.25, ctx.currentTime); // C5
+        osc.frequency.setValueAtTime(659.25, ctx.currentTime + 0.1); // E5
+        gain.gain.setValueAtTime(0.2, ctx.currentTime);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.25);
+      } else {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(220, ctx.currentTime);
+        gain.gain.setValueAtTime(0.2, ctx.currentTime);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.25);
+      }
+    } catch (e) {}
+  }
+
+  function paparSoalan() {
+    const data = senaraiSoalan[indeksSemasa];
+    document.getElementById("emoji").textContent = data.emoji;
+    document.getElementById("question").textContent = data.soalan;
+    document.getElementById("feedback").textContent = "";
+
+    const optionsDiv = document.getElementById("options");
+    optionsDiv.innerHTML = "";
+
+    data.pilihan.forEach(pilihan => {
+      const btn = document.createElement("button");
+      btn.className = "option-btn";
+      btn.textContent = pilihan;
+      btn.onclick = () => semakJawapan(pilihan);
+      optionsDiv.appendChild(btn);
+    });
+  }
+
+  function semakJawapan(pilihanDipilih) {
+    const data = senaraiSoalan[indeksSemasa];
+    const feedbackEl = document.getElementById("feedback");
+
+    if (pilihanDipilih === data.jawapanBetul) {
+      mainBunyi('betul');
+      skor++;
+      document.getElementById("score-board").textContent = `Bintang: ⭐ ${skor}`;
+      feedbackEl.className = "feedback correct";
+      feedbackEl.textContent = "🎉 Syabas Awang! Jawapan tepat!";
+
+      // Halang klik berganda & terus ke soalan seterusnya
+      document.querySelectorAll(".option-btn").forEach(b => b.disabled = true);
+      setTimeout(() => {
+        indeksSemasa++;
+        if (indeksSemasa < senaraiSoalan.length) {
+          paparSoalan();
+        } else {
+          tamatPermainan();
+        }
+      }, 1200);
+    } else {
+      mainBunyi('salah');
+      feedbackEl.className = "feedback wrong";
+      feedbackEl.textContent = "💪 Hampir tepat! Cuba pilih jawapan lain ya Awang.";
+    }
+  }
+
+  function tamatPermainan() {
+    const gameBox = document.getElementById("game-box");
+    gameBox.innerHTML = `
+      <div class="emoji-display">🏆</div>
+      <div class="question-text">Tahniah Awang! Misi Selesai!</div>
+      <p style="font-size: 1.4rem; color: #1d3557;">Awang berjaya kumpul <strong>${skor} Bintang ⭐</strong>!</p>
+      <button class="restart-btn" onclick="location.reload()">Main Semula 🔄</button>
+    `;
+  }
+
+  paparSoalan();
+</script>
+
+</body>
+</html>
